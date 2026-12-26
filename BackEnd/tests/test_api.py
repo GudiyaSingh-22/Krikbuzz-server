@@ -125,12 +125,17 @@ def test_simulator_stops_innings_at_ten_wickets(monkeypatch, tmp_path):
         assert simulator.simulator_state["running"] is False
         with test_session() as db:
             inning = db.scalar(select(Inning).where(Inning.match_id == "demo"))
+            match = db.get(Match, "demo")
             assert inning.status == "completed"
+            assert match.status == "completed"
             assert len(db.scalars(select(Ball)).all()) == 10
 
         simulator.simulator_state["running"] = True
         assert simulator.generate_one_ball() is None
+        assert simulator.simulator_state["running"] is False
         with test_session() as db:
+            match = db.get(Match, "demo")
+            assert match.status == "completed"
             assert len(db.scalars(select(Ball)).all()) == 10
     finally:
         engine.dispose()

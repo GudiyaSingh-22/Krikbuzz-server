@@ -65,6 +65,9 @@ def generate_one_ball() -> dict | None:
             match = db.get(Match, "demo")
             if match is None:
                 return None
+            if match.status == "completed":
+                simulator_state["running"] = False
+                return None
             inning = db.scalar(
                 select(Inning).where(Inning.match_id == "demo", Inning.innings_number == match.current_innings)
             )
@@ -87,6 +90,7 @@ def generate_one_ball() -> dict | None:
             ) or 0
             if wickets >= 10:
                 inning.status = "completed"
+                match.status = "completed"
                 simulator_state["running"] = False
                 db.commit()
                 return None
@@ -143,6 +147,7 @@ def generate_one_ball() -> dict | None:
             ))
             if wicket and wickets + 1 >= 10:
                 inning.status = "completed"
+                match.status = "completed"
                 simulator_state["running"] = False
             db.commit()
             db.refresh(ball)
