@@ -1,0 +1,19 @@
+[project]
+name = "krikbuzz-live"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.115.12",
+  "uvicorn[standard]==0.34.2",
+  "sqlalchemy==2.0.41",
+  "pydantic==2.11.5",
+  "pydantic-settings==2.9.1",
+  "PyJWT==2.10.1",
+  "argon2-cffi==23.1.0",
+  "python-multipart==0.0.20",
+  "email-validator==2.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

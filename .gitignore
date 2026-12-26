@@ -1,0 +1,7 @@
+BackEnd/.env
+BackEnd/*.db
+BackEnd/__pycache__/
+BackEnd/**/__pycache__/
+BackEnd/.pytest_cache/
+BackEnd/.venv/
+.github/modernize/.runtime/
