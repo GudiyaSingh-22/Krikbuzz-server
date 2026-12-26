@@ -101,3 +101,7 @@ app.include_router(router)
 
 frontend_directory = Path(__file__).resolve().parents[2] / "FrontEnd" / "static"
 app.mount("/", StaticFiles(directory=frontend_directory, html=True), name="static")
+import os
+
+if os.path.isdir(frontend_directory):
+    app.mount("/", StaticFiles(directory=frontend_directory, html=True), name="static")
