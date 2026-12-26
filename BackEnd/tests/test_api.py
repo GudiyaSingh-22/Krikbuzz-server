@@ -12,7 +12,7 @@ from app import main as main_module
 from app.config import Settings
 from app.database import Base
 from app.main import app
-from app.models import User
+from app.models import Ball, Inning, Match, User
 
 
 client = TestClient(app)
@@ -78,6 +78,62 @@ def test_simulator_waits_for_database_work_on_cancellation(monkeypatch):
             await task
 
     asyncio.run(run())
+
+
+def test_simulator_stops_innings_at_ten_wickets(monkeypatch, tmp_path):
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'wickets-check.db'}",
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, expire_on_commit=False)
+    monkeypatch.setattr(simulator, "SessionLocal", test_session)
+    monkeypatch.setitem(simulator.simulator_state, "running", True)
+    monkeypatch.setattr(simulator.random, "randint", lambda *_: 1)
+    monkeypatch.setattr(simulator.random, "choices", lambda *_, **__: [1])
+
+    try:
+        with test_session() as db:
+            db.add(Match(id="demo", home_team="India", away_team="Australia"))
+            db.add(Inning(
+                match_id="demo",
+                innings_number=1,
+                batting_team="India",
+                bowling_team="Australia",
+                status="live",
+            ))
+            for seq in range(1, 10):
+                db.add(Ball(
+                    match_id="demo",
+                    innings_number=1,
+                    seq=seq,
+                    over_number=(seq - 1) // 6 + 1,
+                    ball_in_over=(seq - 1) % 6 + 1,
+                    batter="Batter",
+                    bowler="Bowler",
+                    runs_batter=0,
+                    total_runs=0,
+                    wicket=True,
+                    is_legal=True,
+                ))
+            db.commit()
+
+        tenth_wicket = simulator.generate_one_ball()
+
+        assert tenth_wicket is not None
+        assert tenth_wicket["wicket"] is True
+        assert simulator.simulator_state["running"] is False
+        with test_session() as db:
+            inning = db.scalar(select(Inning).where(Inning.match_id == "demo"))
+            assert inning.status == "completed"
+            assert len(db.scalars(select(Ball)).all()) == 10
+
+        simulator.simulator_state["running"] = True
+        assert simulator.generate_one_ball() is None
+        with test_session() as db:
+            assert len(db.scalars(select(Ball)).all()) == 10
+    finally:
+        engine.dispose()
 
 
 def auth_headers(email="fan@example.com", password="Password123"):

@@ -3,7 +3,7 @@ import random
 from threading import RLock
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
@@ -78,6 +78,18 @@ def generate_one_ball() -> dict | None:
                 )
                 db.add(inning)
                 db.flush()
+            wickets = db.scalar(
+                select(func.count(Ball.id)).where(
+                    Ball.match_id == "demo",
+                    Ball.innings_number == match.current_innings,
+                    Ball.wicket.is_(True),
+                )
+            ) or 0
+            if wickets >= 10:
+                inning.status = "completed"
+                simulator_state["running"] = False
+                db.commit()
+                return None
             previous = db.scalar(
                 select(Ball).where(Ball.match_id == "demo").order_by(Ball.seq.desc()).limit(1)
             )
@@ -129,6 +141,9 @@ def generate_one_ball() -> dict | None:
                 event_type="ball",
                 payload="{}",
             ))
+            if wicket and wickets + 1 >= 10:
+                inning.status = "completed"
+                simulator_state["running"] = False
             db.commit()
             db.refresh(ball)
             if is_legal and ball_in_over == 6:

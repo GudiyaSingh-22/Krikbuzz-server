@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db, SessionLocal
-from app.models import Ball, ChatMessage, Commentary, Match, Prediction, OutboxEvent, User
+from app.models import Ball, ChatMessage, Commentary, Inning, Match, Prediction, OutboxEvent, User
 from app.realtime import manager
 from app.schemas import AskRequest, AskResponse, AuthRequest, ChatRequest, LoginRequest, LoginResponse, PredictionRequest, SimulatorRequest
 from app.security import create_token, get_current_user, hash_password, require_admin, verify_password
@@ -223,6 +223,14 @@ async def control_simulator(
             if match is not None:
                 match.current_innings = 1
                 match.status = "live"
+                inning = db.scalar(
+                    select(Inning).where(
+                        Inning.match_id == match_id,
+                        Inning.innings_number == 1,
+                    )
+                )
+                if inning is not None:
+                    inning.status = "live"
             db.commit()
         finally:
             db.close()
